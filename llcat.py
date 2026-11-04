@@ -328,10 +328,10 @@ def err_out(what="general", message="", obj=None, code=1, exit=True):
         if LOGSTYLE == 'md':
             if what == 'toolcall':
                 if message == 'request':
-                    out=f"\n **{obj_json.get('function').get('name')}**" + f"\n{json.dumps(obj_json.get('function').get('arguments'))}"
+                    out=f"\n **{obj_json.get('function').get('name')}**\n```json\n" + f"\n{json.dumps(obj_json.get('function').get('arguments'), indent=2)}\n```\n"
 
                 elif message == 'result':
-                    out = f'>\n**result:**\n{json.dumps(obj_json, indent=2)}\n'
+                    out = f'>\n**result:**\n```json\n{json.dumps(obj_json, indent=2)}\n```\n'
 
                 out = '\n> '.join(out.split('\n'))
                 print(out)

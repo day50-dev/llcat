@@ -723,8 +723,9 @@ def base_request(args, server):
         }
 
     return req
-
+# Leave messages immutable
 def update_convo(args, messages, assistant):
+    _messages = messages.copy()
     if args.conversation:
         do_append = False
         newline = {'role': 'assistant'}
@@ -738,12 +739,14 @@ def update_convo(args, messages, assistant):
             if 'content' not in newline:
                 newline['content'] = ''
 
-            messages.append(newline)
+            _messages.append(newline)
             try:
                 with open(args.conversation, 'w') as f:
-                    json.dump(messages, f, indent=2)
+                    json.dump(_messages, f, indent=2)
             except Exception as ex:
                 err_out(what="conversation", message=f"{args.conversation} is unwritable", obj=traceback.format_exc(), code=126)
+
+    return _messages
 
 def main():
     global SHUTUP, CURLIFY, VERSION, DRY, TIMEOUT, FORCE, MCP_REF, LOGSTYLE
@@ -1093,6 +1096,10 @@ They can also have line numbers @/like/this:0 or jq syntax @/like/this:.[0].fiel
                 except Exception as ex:
                     err_out(what="toolcall", message=traceback.format_exc(), obj=req)
 
+                # we write things to disk in a way that doesn't modify our datastructure (we will do that later)
+                # This allows for partials and ctrl+c to hit disk
+                update_convo(args, messages, assistant)
+
             if current_tc:
                 tool_call_list.append(current_tc)
 
@@ -1155,7 +1162,7 @@ They can also have line numbers @/like/this:0 or jq syntax @/like/this:.[0].fiel
             if len(tool_call_list) == 0:
                 break
 
-        update_convo(args, messages, assistant)
+        messages = update_convo(args, messages, assistant)
 
     except KeyboardInterrupt as ex:
         err_out(message=f"Keyboard interrupt")
